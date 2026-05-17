@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sleep Sanctuary</title>
+<style>body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0;padding:24px}body.day{background:linear-gradient(135deg,#c7d2fe,#e0f2fe);color:#0f172a}.container{max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}.card{background:rgba(255,255,255,.08);padding:22px;border-radius:24px}.day .card{background:rgba(255,255,255,.75)}input,button{width:100%;padding:12px;border:none;border-radius:12px;font-size:1rem}button{margin-top:8px;background:linear-gradient(90deg,#8b5cf6,#22d3ee);color:#fff;font-weight:bold}#quote{font-style:italic;line-height:1.7}.progress{height:10px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#84cc16)}label{display:block;margin:8px 0}</style></head>
+<body><div class="container"><h1>🌙 Sleep Sanctuary</h1><p>Smart Sleep Schedule Tracker ✨</p><div class="grid">
+<div class="card"><h2>🧮 Kalkulator Siklus Tidur</h2><input type="time" id="wakeTime" value="06:00"><button onclick="calculateSleep()">Hitung</button><div id="sleepResult"></div></div>
+<div class="card"><h2>⏳ Countdown</h2><div id="countdown"></div></div>
+<div class="card"><h2>⏰ Alarm</h2><button onclick="downloadAlarm()">Download Alarm (.ics)</button></div>
+<div class="card"><h2>✅ Checklist</h2><div id="checklist"></div><div class="progress"><div class="bar" id="bar"></div></div></div>
+<div class="card"><h2>🔥 Streak</h2><div id="streak">🔥 0 Hari</div><button onclick="markSuccess()">Saya Tidur Tepat Waktu</button></div>
+<div class="card"><h2>😊 Mood</h2><button onclick="setMood('😍')">😍</button> <button onclick="setMood('🙂')">🙂</button> <button onclick="setMood('😴')">😴</button> <button onclick="setMood('😫')">😫</button><div id="moodHistory"></div></div>
+<div class="card"><h2>💬 Motivasi</h2><div id="quote"></div></div>
+<div class="card"><h2>📊 Durasi Ideal</h2><p>Remaja: 8–10 jam<br>Dewasa: 7–9 jam<br>Lansia: 7–8 jam</p></div>
+<div class="card"><h2>🧘 Teknik 4-7-8</h2><p>Tarik 4 detik • Tahan 7 detik • Hembuskan 8 detik.</p></div>
+</div></div>
+<script>
+if(new Date().getHours()>=6&&new Date().getHours()<18)document.body.classList.add('day');
+const quotes=['Tidur cukup adalah investasi terbaik untuk otakmu.','Begadang mencuri energi dari dirimu yang besok.','Istirahat adalah perawatan diri.'];
+document.getElementById('quote').textContent=quotes[new Date().getDate()%quotes.length];
+function calculateSleep(){const v=document.getElementById('wakeTime').value;const [h,m]=v.split(':').map(Number);let wake=h*60+m;let out=[];for(let c=6;c>=4;c--){let s=wake-c*90-15;while(s<0)s+=1440;out.push(String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));}document.getElementById('sleepResult').innerHTML='🌙 '+out.join('<br>🌙 ');updateCountdown(out[0]);}
+function updateCountdown(t){const [h,m]=t.split(':').map(Number);clearInterval(window.ci);function tick(){const now=new Date(), target=new Date();target.setHours(h,m,0,0);if(target<now)target.setDate(target.getDate()+1);const d=target-now;document.getElementById('countdown').textContent=Math.floor(d/3600000)+' jam '+Math.floor(d%3600000/60000)+' menit lagi.';}tick();window.ci=setInterval(tick,1000);}
+const tasks=['📵 Matikan gadget','🪥 Sikat gigi','💧 Minum air putih','💡 Redupkan lampu','📖 Membaca buku'];
+function loadChecklist(){const saved=JSON.parse(localStorage.getItem('sleepChecklist')||'{}');const el=document.getElementById('checklist');el.innerHTML='';tasks.forEach((t,i)=>{el.innerHTML+=`<label><input type="checkbox" ${saved[i]?'checked':''} onchange="toggleTask(${i},this.checked)"> ${t}</label>`});updateProgress();}
+function toggleTask(i,v){const s=JSON.parse(localStorage.getItem('sleepChecklist')||'{}');s[i]=v;localStorage.setItem('sleepChecklist',JSON.stringify(s));updateProgress();}
+window.toggleTask=toggleTask;
+function updateProgress(){const s=JSON.parse(localStorage.getItem('sleepChecklist')||'{}');const done=Object.values(s).filter(Boolean).length;document.getElementById('bar').style.width=(done/tasks.length*100)+'%';}
+function markSuccess(){const today=new Date().toDateString();if(localStorage.getItem('streakLast')!==today){localStorage.setItem('streakLast',today);localStorage.setItem('streakCount',(parseInt(localStorage.getItem('streakCount')||'0')+1));}renderStreak();}
+function renderStreak(){document.getElementById('streak').textContent='🔥 '+(localStorage.getItem('streakCount')||0)+' Hari';}
+function setMood(e){const h=JSON.parse(localStorage.getItem('sleepMood')||'[]');h.unshift({e,date:new Date().toLocaleDateString('id-ID')});h.splice(0,7);localStorage.setItem('sleepMood',JSON.stringify(h));renderMood();}
+function renderMood(){const h=JSON.parse(localStorage.getItem('sleepMood')||'[]');document.getElementById('moodHistory').innerHTML=h.map(x=>x.date+': '+x.e).join('<br>')||'Belum ada data.';}
+function downloadAlarm(){const v=document.getElementById('wakeTime').value||'06:00';const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent('BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Bangun Tidur\nDESCRIPTION:Waktunya bangun!\nEND:VEVENT\nEND:VCALENDAR');a.download='sleep-alarm.ics';a.click();}
+loadChecklist();renderStreak();renderMood();calculateSleep();
+</script></body></html>
